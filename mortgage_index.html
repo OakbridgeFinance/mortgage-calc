@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mortgage Calculator — Two Tranches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F1E9;--paper2:#FBF8F2;--ink:#0E3540;--teal:#07393C;--midteal:#337E8D;
+    --navy:#11455B;--terra:#C97D60;--terra-deep:#A85F44;--line:#dcd3c4;--muted:#6f7d80;--good:#2f6f5e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--paper);color:var(--ink);font-family:'Hanken Grotesk',sans-serif;-webkit-font-smoothing:antialiased}
+  body{padding:28px 18px 60px;background-image:radial-gradient(circle at 12% 0%, #fbf8f255, transparent 40%), radial-gradient(circle at 100% 100%, #337e8d11, transparent 45%)}
+  .wrap{max-width:1120px;margin:0 auto}
+  .head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1.5px solid var(--ink);padding-bottom:14px;margin-bottom:26px}
+  .head h1{font-family:'Fraunces',serif;font-weight:600;font-size:29px;letter-spacing:-0.01em;color:var(--teal)}
+  .head .sub{font-size:13px;color:var(--muted);font-weight:500}
+  .grid{display:grid;grid-template-columns:368px 1fr;gap:26px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--paper2);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 1px 0 #fff inset, 0 8px 24px -18px #0e354055}
+  .sec-title{font-family:'Fraunces',serif;font-size:13px;font-weight:600;color:var(--navy);text-transform:uppercase;letter-spacing:.09em;margin:22px 0 14px;display:flex;align-items:center;gap:8px}
+  .sec-title:first-child{margin-top:0}
+  .sec-title::before{content:'';width:16px;height:2px;background:var(--terra);display:inline-block}
+  .tag{font-size:10px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:20px;text-transform:uppercase}
+  .tag.t1{background:#337e8d22;color:var(--midteal)}
+  .tag.t2{background:#c97d6022;color:var(--terra-deep)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .inputbox{display:flex;align-items:center;background:#fff;border:1.4px solid var(--line);border-radius:9px;overflow:hidden;transition:border-color .15s, box-shadow .15s}
+  .inputbox:focus-within{border-color:var(--midteal);box-shadow:0 0 0 3px #337e8d22}
+  .inputbox.derived{background:#f1ede4;border-style:dashed}
+  .inputbox .pfx{padding:0 10px;color:var(--muted);font-weight:600;font-size:15px;background:#f3ede3;align-self:stretch;display:flex;align-items:center;border-right:1px solid var(--line)}
+  .inputbox .sfx{padding:0 10px;color:var(--muted);font-weight:600;font-size:14px;background:#f3ede3;align-self:stretch;display:flex;align-items:center;border-left:1px solid var(--line)}
+  .inputbox input{border:0;outline:0;background:transparent;padding:10px 12px;font-family:'Hanken Grotesk';font-size:16px;font-weight:600;color:var(--ink);width:100%}
+  .inputbox input:read-only{color:var(--navy);cursor:default}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .row3{display:grid;grid-template-columns:1.3fr 1fr;gap:9px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;border:1.4px solid var(--line);background:#fff;border-radius:8px;padding:9px 0;font-family:'Hanken Grotesk';font-weight:600;font-size:13.5px;color:var(--navy);cursor:pointer;transition:.12s}
+  .seg button:hover{border-color:var(--midteal)}
+  .seg button.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .recon{font-size:12px;font-weight:600;padding:9px 12px;border-radius:8px;margin-top:4px}
+  .recon.ok{background:#eef4ee;color:var(--good)}
+  .recon.warn{background:#fbeee6;color:var(--terra-deep)}
+  /* results */
+  .hero{background:linear-gradient(135deg,var(--teal),var(--navy));color:#fff;border-radius:14px;padding:22px 26px;position:relative;overflow:hidden}
+  .hero::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:#ffffff0d}
+  .hero .lab{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:600}
+  .hero .big{font-family:'Fraunces',serif;font-size:48px;font-weight:600;line-height:1;margin:8px 0 6px;letter-spacing:-.02em}
+  .hero .breakdown{font-size:13px;opacity:.9}
+  .hero .breakdown b{color:#f0c3ad}
+  .pitiline{margin-top:14px;padding-top:13px;border-top:1px solid #ffffff22;display:flex;justify-content:space-between;align-items:baseline}
+  .pitiline .pl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;font-weight:600}
+  .pitiline .pv{font-family:'Fraunces',serif;font-size:27px;font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+  .stat{background:var(--paper2);border:1px solid var(--line);border-radius:11px;padding:12px 15px}
+  .stat .k{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .stat .v{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--navy);margin-top:3px}
+  .tranchecards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media(max-width:520px){.tranchecards{grid-template-columns:1fr}}
+  .tc{border:1px solid var(--line);border-radius:11px;padding:14px;background:var(--paper2)}
+  .tc h4{font-size:12px;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:7px;color:var(--navy);margin-bottom:9px}
+  .tc .dot{width:9px;height:9px;border-radius:3px}
+  .tc .pi{font-family:'Fraunces',serif;font-size:22px;font-weight:600}
+  .tc .meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .savecard{background:#eef4ee;border:1px solid #cfe0d6}
+  .savecard .v{color:var(--good)}
+  .balloon{margin-top:12px;background:#fbeee6;border:1.5px solid var(--terra);border-radius:11px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .balloon .bk{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--terra-deep);font-weight:700}
+  .balloon .bv{font-family:'Fraunces',serif;font-size:21px;font-weight:600;color:var(--terra-deep);white-space:nowrap}
+  .balloon .bsub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .chartcard{margin-top:18px}
+  .sec-h{font-family:'Fraunces',serif;font-size:14px;font-weight:600;color:var(--navy);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .sec-h::before{content:'';width:16px;height:2px;background:var(--terra);display:inline-block}
+  .splitbar{height:28px;border-radius:7px;overflow:hidden;display:flex;border:1px solid var(--line);margin:4px 0}
+  .splitbar .pp{background:var(--midteal)}.splitbar .ii{background:var(--terra)}
+  .legend{display:flex;gap:18px;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:8px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .schedhead{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px;flex-wrap:wrap;gap:10px}
+  .schedhead h2{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--teal)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  .tablewrap{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:460px;background:#fff}
+  thead th{position:sticky;top:0;background:var(--navy);color:#fff;font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:11px 12px;text-align:right;white-space:nowrap}
+  thead th:first-child{text-align:left}
+  tbody td{padding:9px 12px;text-align:right;border-bottom:1px solid #f1ebe1;font-variant-numeric:tabular-nums}
+  tbody td:first-child{text-align:left;font-weight:600;color:var(--navy)}
+  tbody tr:nth-child(even){background:#faf6ef}
+  tbody tr:hover{background:#f3ede3}
+  .ip{color:var(--midteal);font-weight:600}.ii{color:var(--terra-deep);font-weight:600}
+  .foot{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Mortgage Calculator</h1>
+    <div class="sub">Two tranches &middot; full PITI &middot; Riverton, UT</div>
+  </div>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card">
+      <div class="sec-title">The Property</div>
+      <div class="field">
+        <label>Home price</label>
+        <div class="inputbox"><span class="pfx">$</span><input id="price" inputmode="numeric" value="1,099,000"></div>
+      </div>
+      <div class="field">
+        <label>Down payment</label>
+        <div class="row2">
+          <div class="inputbox"><span class="pfx">$</span><input id="downAmt" inputmode="numeric" value="400,000"></div>
+          <div class="inputbox"><input id="downPct" inputmode="decimal" value="36.4" style="text-align:right"><span class="sfx">%</span></div>
+        </div>
+      </div>
+
+      <div class="sec-title">Tranche 1 <span class="tag t1">Primary mortgage</span></div>
+      <div class="field">
+        <label>Loan amount (price − down − tranche 2)</label>
+        <div class="inputbox derived"><span class="pfx">$</span><input id="t1amt" value="549,000" readonly></div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>Rate</label>
+          <div class="inputbox"><input id="t1rate" inputmode="decimal" value="6.6" style="text-align:right"><span class="sfx">%</span></div>
+        </div>
+        <div class="field"><label>Term</label>
+          <div class="inputbox"><input id="t1term" inputmode="numeric" value="30" style="text-align:right"><span class="sfx">yr</span></div>
+        </div>
+      </div>
+      <div class="seg" id="t1seg" style="margin-top:-4px">
+        <button data-t="15">15</button><button data-t="20">20</button><button data-t="30" class="active">30</button>
+      </div>
+
+      <div class="sec-title">Tranche 2 <span class="tag t2">Dad's loan / 2nd</span></div>
+      <div class="field">
+        <label>Loan amount</label>
+        <div class="inputbox"><span class="pfx">$</span><input id="t2amt" inputmode="numeric" value="150,000"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Rate</label>
+          <div class="inputbox"><input id="t2rate" inputmode="decimal" value="4.0" style="text-align:right"><span class="sfx">%</span></div>
+        </div>
+        <div class="field"><label>Term</label>
+          <div class="inputbox"><input id="t2term" inputmode="numeric" value="15" style="text-align:right"><span class="sfx">yr</span></div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:8px">
+        <label>Repayment type</label>
+        <div class="seg" id="t2type">
+          <button data-y="amort" class="active">Amortizing</button>
+          <button data-y="io">Interest-only</button>
+        </div>
+      </div>
+      <div id="recon" class="recon ok">Financing reconciles ✓</div>
+
+      <div class="sec-title">Carrying Costs</div>
+      <div class="field">
+        <label>Property tax rate (annual)</label>
+        <div class="inputbox"><input id="taxRate" inputmode="decimal" value="0.55" style="text-align:right"><span class="sfx">%</span></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Insurance / yr</label>
+          <div class="inputbox"><span class="pfx">$</span><input id="insAnnual" inputmode="numeric" value="3,300"></div>
+        </div>
+        <div class="field"><label>HOA / mo</label>
+          <div class="inputbox"><span class="pfx">$</span><input id="hoa" inputmode="numeric" value="0"></div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Extra principal / mo (applied to tranche 1)</label>
+        <div class="inputbox"><span class="pfx">$</span><input id="extraPmt" inputmode="numeric" value="0"></div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="hero">
+        <div class="lab">Total monthly principal &amp; interest</div>
+        <div class="big" id="piBig">$0</div>
+        <div class="breakdown" id="piBreak"></div>
+        <div class="pitiline">
+          <span class="pl">Full payment — PITI</span>
+          <span class="pv" id="piti">$0</span>
+        </div>
+      </div>
+
+      <div class="tranchecards">
+        <div class="tc">
+          <h4><span class="dot" style="background:var(--midteal)"></span>Tranche 1 · Primary</h4>
+          <div class="pi ip" id="t1pi">$0</div>
+          <div class="meta" id="t1meta"></div>
+        </div>
+        <div class="tc">
+          <h4><span class="dot" style="background:var(--terra)"></span>Tranche 2 · Dad's loan</h4>
+          <div class="pi ii" id="t2pi">$0</div>
+          <div class="meta" id="t2meta"></div>
+        </div>
+      </div>
+
+      <div id="balloonBanner" class="balloon" style="display:none">
+        <div><div class="bk">Balloon — Dad's loan principal due at maturity</div><div class="bsub" id="balloonSub"></div></div>
+        <div class="bv" id="balloonAmt">$0</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Blended rate</div><div class="v" id="blended">0%</div></div>
+        <div class="stat"><div class="k">Total interest (both)</div><div class="v" id="totInt">$0</div></div>
+        <div class="stat"><div class="k">Total of all payments</div><div class="v" id="totPaid">$0</div></div>
+        <div class="stat"><div class="k">Final payoff</div><div class="v" id="payoff">—</div></div>
+      </div>
+
+      <div id="saveWrap" style="display:none">
+        <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:12px">
+          <div class="stat savecard"><div class="k">Interest saved (extra)</div><div class="v" id="intSaved">$0</div></div>
+          <div class="stat savecard"><div class="k">Tranche 1 paid off early by</div><div class="v" id="timeSaved">—</div></div>
+        </div>
+      </div>
+
+      <div class="card chartcard">
+        <div class="sec-h">Where your money goes (total of payments)</div>
+        <div class="splitbar"><div class="pp" id="ppBar"></div><div class="ii" id="iiBar"></div></div>
+        <div class="legend">
+          <span><i style="background:var(--midteal)"></i>Principal <b id="ppPct"></b></span>
+          <span><i style="background:var(--terra)"></i>Interest <b id="iiPct"></b></span>
+        </div>
+        <div id="chart" style="margin-top:18px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="schedhead">
+    <h2>Amortization schedule</h2>
+    <div class="seg" id="viewSeg" style="max-width:240px">
+      <button data-v="year" class="active">Annual</button>
+      <button data-v="month">Monthly</button>
+    </div>
+  </div>
+  <div class="tablewrap">
+    <table><thead><tr id="theadRow"></tr></thead><tbody id="tbody"></tbody></table>
+  </div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let view='year';
+const num=s=>{const n=parseFloat(String(s).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n;};
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+
+function buildTranche(amount, rate, years, extra, io){
+  const mr=rate/12, n=Math.round(years*12);
+  if(amount<=0||n<=0) return {base:0,rows:[],totI:0,months:0,amount:0,io:false,balloon:0};
+  if(io){
+    const monthly=amount*mr; let rows=[], totI=0;
+    for(let mm=1;mm<=n;mm++){
+      const interest=amount*mr, last=(mm===n);
+      rows.push({pay:interest+(last?amount:0), principal:last?amount:0, interest, bal:last?0:amount});
+      totI+=interest;
+    }
+    return {base:monthly, rows, totI, months:n, amount, io:true, balloon:amount};
+  }
+  const base = mr===0 ? amount/n : amount*mr*Math.pow(1+mr,n)/(Math.pow(1+mr,n)-1);
+  let bal=amount, rows=[], totI=0, m=0;
+  while(bal>0.005 && m<n+800){
+    m++; let interest=bal*mr; let principal=base-interest+extra;
+    if(principal>bal) principal=bal;
+    let pay=principal+interest; bal-=principal; totI+=interest;
+    rows.push({pay,principal,interest,bal:Math.max(0,bal)});
+  }
+  return {base,rows,totI,months:m,amount,io:false,balloon:0};
+}
+
+function recalc(){
+  const price=num($('price').value), downAmt=num($('downAmt').value);
+  const t2amt=num($('t2amt').value);
+  const t1amt=Math.max(0, price-downAmt-t2amt);
+  $('t1amt').value = t1amt.toLocaleString('en-US');
+
+  const t2io = document.querySelector('#t2type button.active').dataset.y==='io';
+  const t1=buildTranche(t1amt, num($('t1rate').value)/100, num($('t1term').value), num($('extraPmt').value), false);
+  const t2=buildTranche(t2amt, num($('t2rate').value)/100, num($('t2term').value), 0, t2io);
+  const t1base=buildTranche(t1amt, num($('t1rate').value)/100, num($('t1term').value), 0, false); // no-extra baseline
+  const now=new Date();
+
+  // reconciliation
+  const financed=t1amt+t2amt, need=Math.max(0,price-downAmt);
+  const recon=$('recon');
+  if(t2amt>need){ recon.className='recon warn'; recon.textContent='⚠ Tranche 2 exceeds the amount to finance — lower it or raise the price.'; }
+  else { recon.className='recon ok'; recon.textContent=`Financing $${financed.toLocaleString('en-US')} = down $${downAmt.toLocaleString('en-US')} short of $${price.toLocaleString('en-US')} price ✓`; }
+
+  // combined
+  const maxM=Math.max(t1.months,t2.months);
+  let combined=[], totI=0;
+  for(let i=0;i<maxM;i++){
+    const a=t1.rows[i]||{pay:0,principal:0,interest:0,bal:0};
+    const b=t2.rows[i]||{pay:0,principal:0,interest:0,bal:0};
+    const row={m:i+1, pay:a.pay+b.pay, principal:a.principal+b.principal, interest:a.interest+b.interest,
+               bal:(i<t1.months?a.bal:0)+(i<t2.months?b.bal:0), b1:i<t1.months?a.bal:0, b2:i<t2.months?b.bal:0};
+    combined.push(row); totI+=row.interest;
+  }
+  const combPI=t1.base+t2.base;
+  const principalTot=t1amt+t2amt;
+
+  $('piBig').textContent=fmt(combPI);
+  $('piBreak').innerHTML = t2amt>0
+    ? `Primary <b>${fmt(t1.base)}</b> + Dad's loan <b>${fmt(t2.base)}</b>`
+    : `On a loan of <b>${fmt(t1amt)}</b>`;
+
+  // PITI
+  const monthlyTax=price*num($('taxRate').value)/100/12, monthlyIns=num($('insAnnual').value)/12, hoa=num($('hoa').value);
+  $('piti').textContent=fmt(combPI+monthlyTax+monthlyIns+hoa);
+
+  // tranche cards
+  $('t1pi').textContent=fmt(t1.base);
+  $('t1meta').innerHTML=`${fmt(t1amt)} @ ${num($('t1rate').value)}% / ${num($('t1term').value)}yr<br>Interest: ${fmt(t1.totI)}`;
+  $('t2pi').textContent=fmt(t2.base);
+  const bb=$('balloonBanner');
+  if(t2amt>0 && t2io){
+    const bd=new Date(now.getFullYear(), now.getMonth()+t2.months,1).toLocaleString('en-US',{month:'short',year:'numeric'});
+    $('t2meta').innerHTML=`${fmt(t2amt)} @ ${num($('t2rate').value)}% · interest-only<br>Interest over full term: ${fmt(t2.totI)}`;
+    $('balloonAmt').textContent=fmt(t2.balloon);
+    $('balloonSub').textContent=`Due ${bd}, after ${num($('t2term').value)} yrs of interest-only payments`;
+    bb.style.display='flex';
+  } else if(t2amt>0){
+    $('t2meta').innerHTML=`${fmt(t2amt)} @ ${num($('t2rate').value)}% / ${num($('t2term').value)}yr · amortizing<br>Interest: ${fmt(t2.totI)}`;
+    bb.style.display='none';
+  } else {
+    $('t2meta').innerHTML='No second loan';
+    bb.style.display='none';
+  }
+
+  // blended rate (weighted by amount)
+  const blended = principalTot>0 ? (t1amt*num($('t1rate').value)+t2amt*num($('t2rate').value))/principalTot : 0;
+  $('blended').textContent=blended.toFixed(2)+'%';
+  $('totInt').textContent=fmt(totI);
+  $('totPaid').textContent=fmt(principalTot+totI);
+
+  const payDate=new Date(now.getFullYear(), now.getMonth()+maxM,1);
+  $('payoff').textContent=payDate.toLocaleString('en-US',{month:'short',year:'numeric'});
+
+  // savings
+  const extra=num($('extraPmt').value);
+  if(extra>0){
+    $('saveWrap').style.display='';
+    $('intSaved').textContent=fmt(t1base.totI-t1.totI);
+    const saved=t1base.months-t1.months;
+    $('timeSaved').textContent=Math.floor(saved/12)+'y '+(saved%12)+'m';
+  } else $('saveWrap').style.display='none';
+
+  // split bar
+  const tot=principalTot+totI;
+  $('ppBar').style.width=(principalTot/tot*100)+'%'; $('iiBar').style.width=(totI/tot*100)+'%';
+  $('ppPct').textContent=Math.round(principalTot/tot*100)+'%'; $('iiPct').textContent=Math.round(totI/tot*100)+'%';
+
+  drawChart(combined, t1, t2, principalTot, t2amt>0);
+  renderTable(combined, t2amt>0);
+  $('foot').innerHTML='Tranche 1 amount auto-fills as price − down payment − tranche 2. Extra principal is applied to tranche 1 (usually the higher rate). Interest-only on the family loan keeps the monthly payment low (interest only), but the full principal comes due as a balloon at maturity — and costs more total interest the longer it is held, so it is best paired with a planned payoff (e.g. the equity payout). Blended rate is the amount-weighted average. Property tax &amp; insurance are estimates that rise over time. <b>Family-loan note:</b> to avoid IRS imputed-interest issues, a loan from your dad should generally charge at least the Applicable Federal Rate (AFR) and be documented with a promissory note. Confirm all terms with your lender and a tax advisor.';
+}
+
+function drawChart(comb, t1, t2, loan, two){
+  const W=640,H=190,padL=8,padR=8,padB=24,padT=10, months=comb.length;
+  if(months<2){$('chart').innerHTML='';return;}
+  const maxBal=loan, x=i=>padL+(i/(months-1))*(W-padL-padR), yB=v=>padT+(1-v/maxBal)*(H-padT-padB);
+  const line=(getv)=>{let p='';comb.forEach((r,i)=>{p+=(i===0?'M':'L')+x(i).toFixed(1)+' '+yB(getv(r)).toFixed(1)+' ';});return p;};
+  const totalPath=line(r=>r.bal);
+  const area=totalPath+'L'+x(months-1).toFixed(1)+' '+(H-padB)+' L'+padL+' '+(H-padB)+' Z';
+  let extraLines='';
+  if(two){
+    extraLines=`<path d="${line(r=>r.b1)}" fill="none" stroke="#337E8D" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+                <path d="${line(r=>r.b2)}" fill="none" stroke="#C97D60" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>`;
+  }
+  let ticks='';const years=Math.ceil(months/12);
+  for(let yy=0;yy<=years;yy+=5){const i=Math.min(yy*12,months-1),X=x(i);
+    ticks+=`<line x1="${X}" y1="${padT}" x2="${X}" y2="${H-padB}" stroke="#e6dccd"/><text x="${X}" y="${H-7}" font-size="10" fill="#9a9081" text-anchor="middle" font-family="Hanken Grotesk">${yy}y</text>`;}
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07393C" stop-opacity="0.28"/><stop offset="1" stop-color="#07393C" stop-opacity="0.02"/></linearGradient></defs>
+    ${ticks}<path d="${area}" fill="url(#g)"/>${extraLines}<path d="${totalPath}" fill="none" stroke="#07393C" stroke-width="2.3"/></svg>
+    <div style="font-size:12px;color:#6f7d80;font-weight:600;margin-top:-2px">${two?'Total balance (solid) · primary + second loan (dashed)':'Loan balance over time'}</div>`;
+}
+
+function renderTable(comb, two){
+  const thead=$('theadRow'), tb=$('tbody');
+  const balCols = two ? '<th>Primary bal</th><th>Dad bal</th><th>Total bal</th>' : '<th>End balance</th>';
+  if(view==='year'){
+    thead.innerHTML='<th>Year</th><th>Payments</th><th>Principal</th><th>Interest</th>'+balCols;
+    let html='',yr=0,pP=0,pI=0,pPay=0,last;
+    comb.forEach((r,idx)=>{pP+=r.principal;pI+=r.interest;pPay+=r.pay;last=r;
+      if((idx+1)%12===0||idx===comb.length-1){yr++;
+        const bc = two?`<td>${fmt(last.b1)}</td><td>${fmt(last.b2)}</td><td>${fmt(last.bal)}</td>`:`<td>${fmt(last.bal)}</td>`;
+        html+=`<tr><td>${yr}</td><td>${fmt(pPay)}</td><td class="ip">${fmt(pP)}</td><td class="ii">${fmt(pI)}</td>${bc}</tr>`;pP=0;pI=0;pPay=0;}});
+    tb.innerHTML=html;
+  } else {
+    thead.innerHTML='<th>Mo</th><th>Payment</th><th>Principal</th><th>Interest</th>'+balCols;
+    let html='';comb.forEach(r=>{
+      const bc=two?`<td>${fmt(r.b1)}</td><td>${fmt(r.b2)}</td><td>${fmt(r.bal)}</td>`:`<td>${fmt(r.bal)}</td>`;
+      html+=`<tr><td>${r.m}</td><td>${fmt(r.pay)}</td><td class="ip">${fmt(r.principal)}</td><td class="ii">${fmt(r.interest)}</td>${bc}</tr>`;});
+    tb.innerHTML=html;
+  }
+}
+
+// wiring
+let syncing=false;
+function syncFromAmt(){if(syncing)return;syncing=true;const p=num($('price').value),d=num($('downAmt').value);$('downPct').value=p>0?(d/p*100).toFixed(1):'0';syncing=false;recalc();}
+function syncFromPct(){if(syncing)return;syncing=true;const p=num($('price').value),pct=num($('downPct').value);$('downAmt').value=Math.round(p*pct/100).toLocaleString('en-US');syncing=false;recalc();}
+$('price').addEventListener('input',syncFromAmt);
+$('downAmt').addEventListener('input',syncFromAmt);
+$('downPct').addEventListener('input',syncFromPct);
+['t1rate','t1term','t2amt','t2rate','t2term','taxRate','insAnnual','hoa','extraPmt'].forEach(id=>$(id).addEventListener('input',recalc));
+['price','downAmt','t2amt','insAnnual','hoa','extraPmt'].forEach(id=>$(id).addEventListener('blur',()=>{$(id).value=num($(id).value).toLocaleString('en-US');}));
+$('t1seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('t1seg').children].forEach(x=>x.classList.remove('active'));b.classList.add('active');$('t1term').value=b.dataset.t;recalc();});
+$('viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('viewSeg').children].forEach(x=>x.classList.remove('active'));b.classList.add('active');view=b.dataset.v;recalc();});
+$('t2type').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('t2type').children].forEach(x=>x.classList.remove('active'));b.classList.add('active');recalc();});
+recalc();
+</script>
+</body>
+</html>
